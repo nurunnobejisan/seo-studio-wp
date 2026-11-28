@@ -29,7 +29,7 @@ GitHub: https://github.com/nurunnobejisan/seo-studio-wp
 - **Optional audit button** — disabled until you set an API URL and key. The
   key is read from `SEO_STUDIO_API_KEY` (env) or a saved option, never from a
   request, and is sent only in an `Authorization` header. Results are labelled
-  `measured` or `not measured`; a missing score is never replaced with a guess.
+  `measured` or `not measured`; a missing score is never replaced with a guess. A `not_measured` upstream status, an auth failure, a timeout or a non-200 response keeps the score `null` and shows a short reason in the meta box.
 
 ### Install
 
@@ -57,9 +57,9 @@ find . -type f -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php 
 php tests/run.php
 ```
 
-`tests/run.php` uses tiny WordPress stubs and a recorded HTTP fixture
-(`tests/fixtures/audit_response.json`). No network and no database are used.
-All 60 tests pass on PHP 7.4, 8.0, 8.2, 8.3 and 8.4.
+`tests/run.php` uses tiny WordPress stubs and recorded HTTP fixtures
+(`tests/fixtures/audit_response.json` and `audit_not_measured.json`). No network
+and no database are used. All tests pass on PHP 7.4, 8.0, 8.2, 8.3 and 8.4.
 
 ### Data rule
 
