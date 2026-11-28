@@ -32,6 +32,12 @@ class WP_Error {
         $this->code = $code;
         $this->message = $message;
     }
+    public function get_error_code() {
+        return $this->code;
+    }
+    public function get_error_message() {
+        return $this->message;
+    }
 }
 
 class WP_Query {
@@ -89,6 +95,9 @@ function esc_attr( $value ) {
 }
 function esc_html( $value ) {
     return htmlspecialchars( (string) $value, ENT_QUOTES, 'UTF-8' );
+}
+function sanitize_text_field( $value ) {
+    return trim( strip_tags( (string) $value ) );
 }
 function selected( $a, $b, $echo = true ) {
     $out = ( (string) $a === (string) $b ) ? ' selected="selected"' : '';

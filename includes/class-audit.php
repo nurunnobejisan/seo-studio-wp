@@ -62,19 +62,48 @@ class SEO_Studio_WP_Audit {
     /**
      * Turn an upstream JSON body into a labelled result.
      *
+     * An explicit `status: "not_measured"` wins over any stray numeric field:
+     * the API never invents a score, so the plugin must not invent one either.
+     *
      * @param string $body Raw response body.
-     * @return array {status, score, raw}
+     * @return array {status, score, reason, raw}
      */
     public static function parse_response( $body ) {
         $data = json_decode( (string) $body, true );
-        $score = null;
-        if ( is_array( $data ) && isset( $data['score'] ) && is_numeric( $data['score'] ) ) {
-            $score = (float) $data['score'];
+        $raw = is_array( $data ) ? $data : null;
+        $reason = '';
+        if ( is_array( $data ) && isset( $data['reason'] ) && is_string( $data['reason'] ) ) {
+            $reason = sanitize_text_field( $data['reason'] );
         }
+        if ( null === $raw ) {
+            return self::unmeasured( 'invalid response body', null );
+        }
+        $upstream_status = isset( $raw['status'] ) ? strtolower( (string) $raw['status'] ) : '';
+        if ( 'not_measured' === $upstream_status || 'not measured' === $upstream_status ) {
+            return self::unmeasured( '' !== $reason ? $reason : 'upstream reported not measured', $raw );
+        }
+        if ( isset( $raw['score'] ) && is_numeric( $raw['score'] ) ) {
+            $score = (float) $raw['score'];
+            if ( $score >= 0 && $score <= 100 ) {
+                return array(
+                    'status' => 'measured',
+                    'score'  => $score,
+                    'reason' => '',
+                    'raw'    => $raw,
+                );
+            }
+            return self::unmeasured( 'upstream score outside 0-100', $raw );
+        }
+        return self::unmeasured( '' !== $reason ? $reason : 'no numeric score in upstream response', $raw );
+    }
+
+    /** One labelled failure shape; no score is ever guessed. */
+    private static function unmeasured( $reason, $raw ) {
         return array(
-            'status' => null === $score ? 'not measured' : 'measured',
-            'score'  => $score,
-            'raw'    => is_array( $data ) ? $data : null,
+            'status' => 'not measured',
+            'score'  => null,
+            'reason' => (string) $reason,
+            'raw'    => $raw,
         );
     }
 
@@ -87,7 +116,7 @@ class SEO_Studio_WP_Audit {
     public static function audit( $post_id ) {
         $request = self::build_request( $post_id );
         if ( ! self::is_configured() || null === $request ) {
-            $result = array( 'status' => 'not measured', 'score' => null, 'raw' => null );
+            $result = self::unmeasured( 'audit endpoint or post URL not configured', null );
             update_post_meta( (int) $post_id, '_seo_studio_audit', $result );
             return $result;
         }
@@ -104,10 +133,18 @@ class SEO_Studio_WP_Audit {
             )
         );
 
-        if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-            $result = array( 'status' => 'not measured', 'score' => null, 'raw' => null );
+        if ( is_wp_error( $response ) ) {
+            $code = method_exists( $response, 'get_error_code' ) ? (string) $response->get_error_code() : '';
+            $result = self::unmeasured( 'upstream request failed: ' . ( '' !== $code ? $code : 'unknown error' ), null );
         } else {
-            $result = self::parse_response( wp_remote_retrieve_body( $response ) );
+            $http_code = (int) wp_remote_retrieve_response_code( $response );
+            if ( 401 === $http_code || 403 === $http_code ) {
+                $result = self::unmeasured( 'authentication failed (HTTP ' . $http_code . ')', null );
+            } elseif ( 200 !== $http_code ) {
+                $result = self::unmeasured( 'upstream HTTP ' . $http_code, null );
+            } else {
+                $result = self::parse_response( wp_remote_retrieve_body( $response ) );
+            }
         }
 
         update_post_meta( (int) $post_id, '_seo_studio_audit', $result );
@@ -130,7 +167,7 @@ class SEO_Studio_WP_Audit {
     public static function render_meta_box( $post ) {
         $saved = get_post_meta( $post->ID, '_seo_studio_audit', true );
         if ( ! is_array( $saved ) ) {
-            $saved = array( 'status' => 'not measured', 'score' => null );
+            $saved = array( 'status' => 'not measured', 'score' => null, 'reason' => '' );
         }
         wp_nonce_field( 'seo_studio_audit', 'nonce' );
         echo '<p><button type="button" class="button" id="seo-studio-audit-run" data-post="'
@@ -138,6 +175,9 @@ class SEO_Studio_WP_Audit {
         echo '<p>Status: ' . esc_html( (string) $saved['status'] ) . '</p>';
         if ( null !== $saved['score'] ) {
             echo '<p>Score: ' . esc_html( (string) $saved['score'] ) . '</p>';
+        }
+        if ( ! empty( $saved['reason'] ) ) {
+            echo '<p>Reason: ' . esc_html( (string) $saved['reason'] ) . '</p>';
         }
     }
 
@@ -156,7 +196,7 @@ class SEO_Studio_WP_Audit {
 
     public static function ajax() {
         if ( ! current_user_can( 'edit_posts' ) ) {
-            wp_send_json( array( 'status' => 'not measured', 'score' => null ), 403 );
+            wp_send_json( array( 'status' => 'not measured', 'score' => null, 'reason' => 'insufficient capability' ), 403 );
             return;
         }
         check_ajax_referer( 'seo_studio_audit', 'nonce' );
