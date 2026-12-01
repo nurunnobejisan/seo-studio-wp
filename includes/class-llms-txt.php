@@ -96,7 +96,8 @@ class SEO_Studio_WP_Llms_Txt {
         if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
             return;
         }
-        $path = parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
+        $request_uri = sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) );
+        $path        = wp_parse_url( $request_uri, PHP_URL_PATH );
         if ( '/llms.txt' !== $path ) {
             return;
         }

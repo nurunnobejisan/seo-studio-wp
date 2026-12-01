@@ -37,13 +37,142 @@ class SEO_Studio_WP_Admin {
     }
 
     public static function register_settings() {
-        register_setting( 'seo_studio_wp_group', 'seo_studio_wp_llms_sections' );
-        register_setting( 'seo_studio_wp_group', 'seo_studio_wp_llms_recent_count', array( 'type' => 'integer' ) );
-        register_setting( 'seo_studio_wp_group', 'seo_studio_wp_schema_enabled' );
-        register_setting( 'seo_studio_wp_group', 'seo_studio_wp_faqs' );
-        register_setting( 'seo_studio_wp_group', 'seo_studio_wp_api_key' );
-        register_setting( 'seo_studio_wp_group', 'seo_studio_wp_api_url' );
-        register_setting( 'seo_studio_wp_group', 'seo_studio_wp_ai_crawlers' );
+        register_setting(
+            'seo_studio_wp_group',
+            'seo_studio_wp_llms_sections',
+            array( 'sanitize_callback' => array( __CLASS__, 'sanitize_llms_sections' ) )
+        );
+        register_setting(
+            'seo_studio_wp_group',
+            'seo_studio_wp_llms_recent_count',
+            array(
+                'type'              => 'integer',
+                'sanitize_callback' => array( __CLASS__, 'sanitize_recent_count' ),
+            )
+        );
+        register_setting(
+            'seo_studio_wp_group',
+            'seo_studio_wp_schema_enabled',
+            array( 'sanitize_callback' => array( __CLASS__, 'sanitize_schema_enabled' ) )
+        );
+        register_setting(
+            'seo_studio_wp_group',
+            'seo_studio_wp_faqs',
+            array( 'sanitize_callback' => array( __CLASS__, 'sanitize_faqs' ) )
+        );
+        register_setting(
+            'seo_studio_wp_group',
+            'seo_studio_wp_api_key',
+            array( 'sanitize_callback' => 'sanitize_text_field' )
+        );
+        register_setting(
+            'seo_studio_wp_group',
+            'seo_studio_wp_api_url',
+            array( 'sanitize_callback' => 'esc_url_raw' )
+        );
+        register_setting(
+            'seo_studio_wp_group',
+            'seo_studio_wp_ai_crawlers',
+            array( 'sanitize_callback' => array( __CLASS__, 'sanitize_ai_crawlers' ) )
+        );
+    }
+
+    /**
+     * Sanitize recent-post count for llms.txt (clamped 0..100).
+     *
+     * @param mixed $value Raw option value.
+     * @return int
+     */
+    public static function sanitize_recent_count( $value ) {
+        $count = absint( $value );
+        return min( 100, $count );
+    }
+
+    /**
+     * Sanitize llms.txt sections list.
+     *
+     * @param mixed $value Raw sections array.
+     * @return array
+     */
+    public static function sanitize_llms_sections( $value ) {
+        if ( ! is_array( $value ) ) {
+            return array();
+        }
+        $clean = array();
+        foreach ( $value as $section ) {
+            if ( ! is_array( $section ) ) {
+                continue;
+            }
+            $clean[] = array(
+                'title'   => isset( $section['title'] ) ? sanitize_text_field( (string) $section['title'] ) : '',
+                'content' => isset( $section['content'] ) ? sanitize_textarea_field( (string) $section['content'] ) : '',
+            );
+        }
+        return $clean;
+    }
+
+    /**
+     * Sanitize enabled JSON-LD schema types from comma-separated string or array.
+     *
+     * @param mixed $value Raw option value.
+     * @return array
+     */
+    public static function sanitize_schema_enabled( $value ) {
+        $allowed = array( 'Organization', 'BreadcrumbList', 'Hotel', 'LodgingBusiness', 'LocalBusiness', 'FAQPage' );
+        $items   = is_array( $value ) ? $value : explode( ',', (string) $value );
+        $clean   = array();
+        foreach ( $items as $item ) {
+            $type = sanitize_text_field( trim( (string) $item ) );
+            if ( '' !== $type && in_array( $type, $allowed, true ) && ! in_array( $type, $clean, true ) ) {
+                $clean[] = $type;
+            }
+        }
+        return $clean;
+    }
+
+    /**
+     * Sanitize FAQ entries.
+     *
+     * @param mixed $value Raw FAQ array.
+     * @return array
+     */
+    public static function sanitize_faqs( $value ) {
+        if ( ! is_array( $value ) ) {
+            return array();
+        }
+        $clean = array();
+        foreach ( $value as $faq ) {
+            if ( ! is_array( $faq ) ) {
+                continue;
+            }
+            $q = isset( $faq['q'] ) ? sanitize_text_field( (string) $faq['q'] ) : '';
+            $a = isset( $faq['a'] ) ? sanitize_textarea_field( (string) $faq['a'] ) : '';
+            if ( '' !== $q && '' !== $a ) {
+                $clean[] = array( 'q' => $q, 'a' => $a );
+            }
+        }
+        return $clean;
+    }
+
+    /**
+     * Sanitize AI crawler policy map against known crawlers and allowed actions.
+     *
+     * @param mixed $value Raw policy map.
+     * @return array
+     */
+    public static function sanitize_ai_crawlers( $value ) {
+        if ( ! is_array( $value ) ) {
+            return array();
+        }
+        $known = SEO_Studio_WP_Crawlers::known_crawlers();
+        $clean = array();
+        foreach ( $known as $agent => $label ) {
+            $choice = isset( $value[ $agent ] ) ? sanitize_key( (string) $value[ $agent ] ) : 'default';
+            if ( in_array( $choice, array( 'default', 'allow', 'block' ), true ) ) {
+                $clean[ $agent ] = $choice;
+            }
+        }
+        return $clean;
     }
 
     public static function render() {

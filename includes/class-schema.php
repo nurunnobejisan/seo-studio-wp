@@ -30,7 +30,7 @@ class SEO_Studio_WP_Schema {
             if ( null === $json ) {
                 continue;
             }
-            echo '<script type="application/ld+json">' . wp_json_encode( $json ) . '</script>' . "\n";
+            echo '<script type="application/ld+json">' . wp_json_encode( $json, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
         }
     }
 
