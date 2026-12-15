@@ -1,58 +1,84 @@
-# SEO Studio (WordPress plugin)
+# SEO Studio WP
 
-A lightweight WordPress companion for **SEO and Generative Engine Optimization (GEO)**:
-generate `llms.txt`, emit grounded JSON-LD schema, control AI crawler policy, and fix
-Bangla slugs — with an optional one-click audit against an SEO Studio API you host.
+[![CI](https://github.com/nurunnobejisan/seo-studio-wp/actions/workflows/ci.yml/badge.svg)](https://github.com/nurunnobejisan/seo-studio-wp/actions/workflows/ci.yml)
+[![License: GPL v2+](https://img.shields.io/badge/License-GPLv2%2B-blue.svg)](LICENSE)
+[![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777BB4.svg)](https://www.php.net/)
+[![WordPress 6.0+](https://img.shields.io/badge/WordPress-6.0%2B-21759B.svg)](https://wordpress.org/)
 
-[![WordPress](https://img.shields.io/badge/WordPress-6.0%2B-21759b?style=flat-square&logo=wordpress&logoColor=white)](https://wordpress.org/)
-[![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
-[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue?style=flat-square)](LICENSE)
+Free companion WordPress plugin for [SEO Studio](https://github.com/nurunnobejisan/SEO-Studio) that adds `/llms.txt`, JSON-LD structured data, explicit AI crawler controls, and Bangla Unicode slug preservation. Designed for WordPress publishers, hospitality sites, and Bangla-language blogs seeking technical SEO and Generative Engine Optimization (GEO) readiness.
 
-## Features
+## Key Features
 
-| Module | File | What it does |
-| --- | --- | --- |
-| `llms.txt` generator | `includes/class-llms-txt.php` | Publishes `/llms.txt` describing the site to AI agents |
-| JSON-LD schema | `includes/class-schema.php` | Outputs `Hotel`/`LodgingBusiness`, `LocalBusiness`, `Organization`, `FAQPage`, `BreadcrumbList` |
-| AI crawler policy | `includes/class-crawlers.php` | Writes an explicit allow/disallow policy into `robots.txt` |
-| Bangla slug fixer | `includes/class-bangla-slug.php` | Keeps Bengali permalinks readable and stable |
-| Optional audit | `includes/class-audit.php` | Sends the site URL to an SEO Studio endpoint you control |
-| Admin UI | `includes/class-admin.php` | Settings screen under **Settings → SEO Studio** |
+- **`/llms.txt` Generator (`class-llms-txt.php`):** Dynamically builds and caches a Markdown `/llms.txt` endpoint with configurable sections and recent published posts.
+- **JSON-LD Schema Output (`class-schema.php`):** Emits validated Schema.org markup (`Organization`, `BreadcrumbList`, `Hotel`, `LocalBusiness`, `FAQPage`) with `JSON_HEX_TAG` script-breakout safety.
+- **AI Crawler Policy (`class-crawlers.php`):** Appends deterministic `User-agent` `Allow: /` or `Disallow: /` rules to WordPress `robots.txt` for major AI bots (`GPTBot`, `OAI-SearchBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, etc.).
+- **Bangla Slug Preservation (`class-bangla-slug.php`):** Repairs empty or mangled `post_name` slugs for Bengali titles (`\u0980-\u09FF`) without invented transliteration, falling back deterministically if needed.
+- **Optional Audit Bridge (`class-audit.php`):** Adds a nonce-protected editor metabox button when both API URL and key (`SEO_STUDIO_API_KEY` or WP option) are configured, reporting scores honestly or `"not measured"`.
 
-Everything runs on the site itself: no third-party crawl of your content, no data
-leaving the install unless you configure the optional audit endpoint.
+## Architecture & Data Flow
 
-## Installation
-
-1. Copy the plugin folder into `wp-content/plugins/` (or upload the zip in **Plugins → Add New**).
-2. Activate **SEO Studio**.
-3. Open **Settings → SEO Studio** and enable the modules you want.
-4. Visit `/llms.txt` and view source on any page to confirm the JSON-LD output.
-
-## Requirements
-
-- WordPress 6.0+
-- PHP 7.4+
-- No Composer dependencies, no build step
-
-## Plugin layout
-
-```text
-seo-studio-wp.php          bootstrap, constants, module loading
-includes/class-*.php       one class per module (llms.txt, schema, crawlers, slug, audit, admin)
-assets/                    admin CSS/JS
-readme.txt                 WordPress.org plugin directory readme
+```mermaid
+flowchart LR
+    WP["WordPress Hooks (plugins_loaded / wp_head / robots_txt / sanitize_title)"]
+    WP --> LLMS["class-llms-txt.php -> /llms.txt"]
+    WP --> SCHEMA["class-schema.php -> JSON-LD in wp_head"]
+    WP --> CRAWL["class-crawlers.php -> robots.txt policy"]
+    WP --> SLUG["class-bangla-slug.php -> Unicode post_name"]
+    WP --> ADMIN["class-admin.php (Settings > SEO Studio)"]
+    ADMIN --> AUDIT["class-audit.php (AJAX + Nonce) <--> SEO-Studio API"]
 ```
 
-## Development
+## Quickstart
 
-There is no build step — edit the PHP files directly. A CI workflow syntax-checks
-every PHP file with `php -l` and verifies the plugin header:
+### Install in WordPress
 
 ```bash
-find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+git clone https://github.com/nurunnobejisan/seo-studio-wp.git
+cp -r seo-studio-wp /path/to/wordpress/wp-content/plugins/
 ```
 
-## License
+1. Activate **SEO Studio** under **Plugins** in WordPress Admin.
+2. Configure `/llms.txt` post count, schema types, AI crawler policy, and optional API credentials under **Settings → SEO Studio**.
+3. Optionally set `SEO_STUDIO_API_KEY` in your environment (see `.env.example`) instead of storing the key in the database.
 
-GPL-2.0-or-later — see [LICENSE](LICENSE).
+### Run Local Lint & Unit Tests
+
+```bash
+for f in seo-studio-wp.php includes/*.php; do php -l "$f"; done
+php tests/UnitTest.php
+```
+
+## Project Structure
+
+```text
+seo-studio-wp/
+├── seo-studio-wp.php              # Plugin bootstrap & WordPress hook registration
+├── readme.txt                     # WordPress.org plugin directory manifest
+├── assets/
+│   └── audit.js                   # jQuery metabox trigger for optional post audits
+├── includes/
+│   ├── class-admin.php            # Settings page, register_setting & input sanitizers
+│   ├── class-audit.php            # Optional SEO Studio API bridge & AJAX handler
+│   ├── class-bangla-slug.php      # Bengali Unicode slug preservation filter
+│   ├── class-crawlers.php         # Deterministic AI crawler rules for robots.txt
+│   ├── class-llms-txt.php         # /llms.txt builder & virtual endpoint
+│   └── class-schema.php           # JSON-LD emitter & field validator
+├── tests/
+│   └── UnitTest.php               # Standalone PHP unit tests with WP stubs
+├── .env.example                   # Optional SEO_STUDIO_API_KEY placeholder
+└── .github/workflows/ci.yml       # PHP syntax lint & unit test CI
+```
+
+## Ecosystem
+
+Part of the [`nurunnobejisan`](https://github.com/nurunnobejisan/nurunnobejisan) Search + AI ecosystem:
+
+- [`SEO-Studio`](https://github.com/nurunnobejisan/SEO-Studio) — Universal SEO & GEO auditing web app and Chrome MV3 extension
+- [`seo-visibility-report`](https://github.com/nurunnobejisan/seo-visibility-report) — Python crawl & performance pipeline for SEO visibility reports
+- [`banglish-normalizer`](https://github.com/nurunnobejisan/banglish-normalizer) — Detection, transliteration, and normalization for Banglish & Bangla text
+
+## Contributing & License
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and check [open issues](https://github.com/nurunnobejisan/seo-studio-wp/issues).
+
+Licensed under [GPL-2.0-or-later](LICENSE) (WordPress plugin standard). Copyright (c) 2026 Nurunnobe Jisan.

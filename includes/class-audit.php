@@ -155,12 +155,12 @@ class SEO_Studio_WP_Audit {
     }
 
     public static function ajax() {
-        if ( ! current_user_can( 'edit_posts' ) ) {
+        check_ajax_referer( 'seo_studio_audit', 'nonce' );
+        $post_id = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
+        if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
             wp_send_json( array( 'status' => 'not measured', 'score' => null ), 403 );
             return;
         }
-        check_ajax_referer( 'seo_studio_audit', 'nonce' );
-        $post_id = isset( $_POST['post_id'] ) ? (int) $_POST['post_id'] : 0;
         wp_send_json( self::audit( $post_id ) );
     }
 }

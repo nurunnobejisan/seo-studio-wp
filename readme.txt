@@ -23,7 +23,20 @@ optionally audits with a SEO Studio API you control.
 2. Activate through the Plugins screen.
 3. Configure under Settings > SEO Studio.
 
+== Frequently Asked Questions ==
+
+= Does this plugin require an external SEO Studio server? =
+No. `llms.txt`, JSON-LD schema output, AI crawler policy (`robots.txt`), and Bangla slug preservation all work completely locally inside WordPress. The optional audit button only appears if you configure both an API URL and API key.
+
+= How does Bangla slug fixing work? =
+When a post title contains Bengali Unicode characters (`\u0980-\u09FF`), WordPress preserves readable Bengali characters with hyphen normalization instead of stripping them to an empty slug.
+
 == Changelog ==
 
 = 0.1.0 =
 * Initial release.
+
+== Upgrade Notice ==
+
+= 0.1.0 =
+Initial public release with `llms.txt`, JSON-LD schema, AI crawler policy, Bangla slug handling, and optional SEO Studio audit integration.

@@ -1,0 +1,21 @@
+# Dependencies
+vendor/
+node_modules/
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build & Package Artifacts
+dist/
+build/
+*.zip
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
