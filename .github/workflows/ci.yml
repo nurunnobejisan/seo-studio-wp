@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: php -l
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          coverage: none
+
+      - name: Syntax-check every PHP file
+        run: |
+          set -euo pipefail
+          find . -name '*.php' -not -path './.git/*' -print0 \
+            | xargs -0 -n1 php -l
+
+      - name: Verify plugin header
+        run: |
+          set -euo pipefail
+          php -r 'preg_match("/Plugin Name:\\s*(.+)/", file_get_contents("seo-studio-wp.php"), $m) or exit(1); echo "Plugin: ", trim($m[1]), PHP_EOL;'
