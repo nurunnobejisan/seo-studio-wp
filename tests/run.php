@@ -185,6 +185,20 @@ same( 'missing score is not measured', 'not measured', $unmeasured['status'] );
 same( 'missing score is null', null, $unmeasured['score'] );
 $malformed = SEO_Studio_WP_Audit::parse_response( 'not json' );
 same( 'malformed is not measured', 'not measured', $malformed['status'] );
+same( 'malformed score is null', null, $malformed['score'] );
+contains( 'malformed has reason', $malformed['reason'], 'invalid response body' );
+
+$not_measured = SEO_Studio_WP_Audit::parse_response(
+    file_get_contents( __DIR__ . '/fixtures/audit_not_measured.json' )
+);
+same( 'explicit not_measured wins', 'not measured', $not_measured['status'] );
+same( 'explicit not_measured score null', null, $not_measured['score'] );
+contains( 'upstream reason preserved', $not_measured['reason'], 'blocked private target' );
+$zero_guard = SEO_Studio_WP_Audit::parse_response( '{"status":"not_measured","score":0}' );
+same( 'not_measured never becomes zero', null, $zero_guard['score'] );
+$out_of_range = SEO_Studio_WP_Audit::parse_response( '{"status":"measured","score":140}' );
+same( 'out of range score is not measured', 'not measured', $out_of_range['status'] );
+same( 'out of range score null', null, $out_of_range['score'] );
 
 $GLOBALS['seo_studio_test_http'] = array(
     'response' => array( 'code' => 200 ),
@@ -204,6 +218,55 @@ $GLOBALS['seo_studio_test_options']['seo_studio_wp_api_key'] = 'option-key';
 $result = SEO_Studio_WP_Audit::audit( 5 );
 same( 'failed upstream is not measured', 'not measured', $result['status'] );
 same( 'failed upstream score null', null, $result['score'] );
+contains( 'failed upstream has reason', $result['reason'], 'upstream request failed' );
+
+reset_state();
+$GLOBALS['seo_studio_test_posts'][5] = (object) array( 'ID' => 5 );
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_api_url'] = 'https://api.example.test';
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_api_key'] = 'option-key';
+$GLOBALS['seo_studio_test_http'] = array( 'response' => array( 'code' => 401 ), 'body' => '' );
+$result = SEO_Studio_WP_Audit::audit( 5 );
+same( '401 is not measured', 'not measured', $result['status'] );
+same( '401 score null', null, $result['score'] );
+contains( '401 reason is auth', $result['reason'], 'authentication failed (HTTP 401)' );
+
+reset_state();
+$GLOBALS['seo_studio_test_posts'][5] = (object) array( 'ID' => 5 );
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_api_url'] = 'https://api.example.test';
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_api_key'] = 'option-key';
+$GLOBALS['seo_studio_test_http'] = array( 'response' => array( 'code' => 503 ), 'body' => '' );
+$result = SEO_Studio_WP_Audit::audit( 5 );
+same( '503 is not measured', 'not measured', $result['status'] );
+contains( '503 reason is labelled', $result['reason'], 'upstream HTTP 503' );
+
+reset_state();
+$GLOBALS['seo_studio_test_posts'][5] = (object) array( 'ID' => 5 );
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_api_url'] = 'https://api.example.test';
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_api_key'] = 'option-key';
+$GLOBALS['seo_studio_test_http'] = array( 'response' => array( 'code' => 200 ), 'body' => file_get_contents( __DIR__ . '/fixtures/audit_not_measured.json' ) );
+$result = SEO_Studio_WP_Audit::audit( 5 );
+same( 'endpoint not_measured is persisted', 'not measured', get_post_meta( 5, '_seo_studio_audit' )['status'] );
+same( 'endpoint not_measured score null', null, $result['score'] );
+
+reset_state();
+$GLOBALS['seo_studio_test_meta'][5]['_seo_studio_audit'] = array(
+    'status' => 'not measured',
+    'score'  => null,
+    'reason' => 'authentication failed (HTTP 401)',
+);
+ob_start();
+SEO_Studio_WP_Audit::render_meta_box( (object) array( 'ID' => 5 ) );
+$box = ob_get_clean();
+contains( 'meta box shows reason', $box, 'authentication failed (HTTP 401)' );
+contains( 'meta box never shows zero', $box, 'Status: not measured' );
+ok( 'meta box has no invented score', false === strpos( $box, 'Score: 0' ) );
+
+reset_state();
+$GLOBALS['seo_studio_test_current_user_can'] = false;
+SEO_Studio_WP_Audit::ajax();
+same( 'ajax auth failure status', 'not measured', $GLOBALS['seo_studio_test_json'][0]['status'] );
+same( 'ajax auth failure code', 403, $GLOBALS['seo_studio_test_json'][1] );
+contains( 'ajax auth failure reason', $GLOBALS['seo_studio_test_json'][0]['reason'], 'insufficient capability' );
 
 /* ---- admin screen ---- */
 reset_state();
