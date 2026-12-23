@@ -25,3 +25,5 @@ jobs:
           done
       - name: Run unit tests
         run: php tests/UnitTest.php
+      - name: Run stub-based tests
+        run: php tests/run.php
