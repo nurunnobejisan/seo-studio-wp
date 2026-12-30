@@ -20,7 +20,7 @@ class SEO_Studio_WP_Schema {
         if ( ! is_array( $enabled ) ) {
             $enabled = array();
         }
-        $types = array( 'Organization', 'BreadcrumbList', 'Hotel', 'LocalBusiness', 'FAQPage' );
+        $types = array( 'Organization', 'WebSite', 'BreadcrumbList', 'Hotel', 'LocalBusiness', 'FAQPage' );
         foreach ( $types as $type ) {
             if ( ! in_array( $type, $enabled, true ) && ! empty( $enabled ) ) {
                 // If settings exist, respect them; otherwise emit Organization + BreadcrumbList.
@@ -43,6 +43,21 @@ class SEO_Studio_WP_Schema {
                     'name'     => get_bloginfo( 'name' ),
                     'url'      => home_url( '/' ),
                     'description' => get_bloginfo( 'description' ),
+                );
+            case 'WebSite':
+                return array(
+                    '@context' => 'https://schema.org',
+                    '@type'    => 'WebSite',
+                    'name'     => get_bloginfo( 'name' ),
+                    'url'      => home_url( '/' ),
+                    'potentialAction' => array(
+                        '@type'       => 'SearchAction',
+                        'target'      => array(
+                            '@type'       => 'EntryPoint',
+                            'urlTemplate' => home_url( '/?s={search_term_string}' ),
+                        ),
+                        'query-input' => 'required name=search_term_string',
+                    ),
                 );
             case 'BreadcrumbList':
                 if ( ! is_singular() ) {
@@ -120,6 +135,7 @@ class SEO_Studio_WP_Schema {
     public static function validate( $jsonld ) {
         $required = array(
             'Organization'     => array( 'name', 'url' ),
+            'WebSite'          => array( 'name', 'url', 'potentialAction' ),
             'BreadcrumbList'   => array( 'itemListElement' ),
             'Hotel'            => array( 'name', 'url' ),
             'LocalBusiness'    => array( 'name', 'url' ),

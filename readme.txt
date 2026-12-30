@@ -33,6 +33,9 @@ When a post title contains Bengali Unicode characters (`\u0980-\u09FF`), WordPre
 
 == Changelog ==
 
+= Unreleased =
+* Added WebSite JSON-LD with a SearchAction for the site search.
+
 = 0.1.0 =
 * Initial release.
 
