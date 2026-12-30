@@ -88,6 +88,15 @@ $text = SEO_Studio_WP_Llms_Txt::build( array() );
 contains( 'llms recent post link', $text, '[Pan Pacific Sonargaon Dhaka](https://example.test/hotel/7)' );
 
 reset_state();
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_llms_sections'] = array();
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_llms_recent_count'] = 0;
+$text = SEO_Studio_WP_Llms_Txt::build();
+contains( 'empty llms sections keep site name', $text, '# Example Hotel' );
+contains( 'empty llms sections keep description', $text, '> Bangla AI visibility test site' );
+ok( 'empty llms sections invent no section', false === strpos( $text, '##' ) );
+same( 'empty llms sections output is title and description only', "# Example Hotel\n\n> Bangla AI visibility test site\n", $text );
+
+reset_state();
 $post = (object) array( 'ID' => 11, 'post_status' => 'publish' );
 SEO_Studio_WP_Llms_Txt::on_publish( 11, $post, false );
 ok( 'on_publish stores llms.txt', isset( $GLOBALS['seo_studio_test_options']['seo_studio_wp_llms_txt'] ) );
