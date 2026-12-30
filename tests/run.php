@@ -104,6 +104,15 @@ $bad = $org;
 unset( $bad['name'] );
 same( 'missing name reported', array( 'name' ), SEO_Studio_WP_Schema::validate( $bad ) );
 same( 'faq without entries is null', null, SEO_Studio_WP_Schema::build( 'FAQPage' ) );
+$website = SEO_Studio_WP_Schema::build( 'WebSite' );
+same( 'website type', 'WebSite', $website['@type'] );
+same( 'website validates', array(), SEO_Studio_WP_Schema::validate( $website ) );
+same( 'website search action type', 'SearchAction', $website['potentialAction']['@type'] );
+same( 'website search url template', 'https://example.test/?s={search_term_string}', $website['potentialAction']['target']['urlTemplate'] );
+same( 'website search query input', 'required name=search_term_string', $website['potentialAction']['query-input'] );
+$bad_website = $website;
+unset( $bad_website['potentialAction'] );
+same( 'missing search action reported', array( 'potentialAction' ), SEO_Studio_WP_Schema::validate( $bad_website ) );
 $GLOBALS['seo_studio_test_options']['seo_studio_wp_faqs'] = array(
     array( 'q' => 'Best hotel in Gulshan?', 'a' => 'See our guide.' ),
 );

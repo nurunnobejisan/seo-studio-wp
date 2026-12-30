@@ -118,7 +118,7 @@ class SEO_Studio_WP_Admin {
      * @return array
      */
     public static function sanitize_schema_enabled( $value ) {
-        $allowed = array( 'Organization', 'BreadcrumbList', 'Hotel', 'LodgingBusiness', 'LocalBusiness', 'FAQPage' );
+        $allowed = array( 'Organization', 'WebSite', 'BreadcrumbList', 'Hotel', 'LodgingBusiness', 'LocalBusiness', 'FAQPage' );
         $items   = is_array( $value ) ? $value : explode( ',', (string) $value );
         $clean   = array();
         foreach ( $items as $item ) {

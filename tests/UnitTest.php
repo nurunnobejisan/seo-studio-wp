@@ -73,6 +73,9 @@ assert_true(
 $org = SEO_Studio_WP_Schema::build( 'Organization' );
 assert_true( is_array( $org ) && empty( SEO_Studio_WP_Schema::validate( $org ) ), 'validates Organization JSON-LD' );
 assert_true( array( 'name' ) === SEO_Studio_WP_Schema::validate( array( '@type' => 'Hotel', 'url' => 'https://example.com' ) ), 'flags missing Hotel name' );
+$website = SEO_Studio_WP_Schema::build( 'WebSite' );
+assert_true( 'WebSite' === $website['@type'] && empty( SEO_Studio_WP_Schema::validate( $website ) ), 'builds and validates WebSite JSON-LD' );
+assert_true( 'SearchAction' === $website['potentialAction']['@type'], 'WebSite carries a SearchAction' );
 
 // 4. Audit response parser (never fabricates score)
 $missing = SEO_Studio_WP_Audit::parse_response( '{}' );
@@ -83,7 +86,7 @@ assert_true( 'measured' === $measured['status'] && 88.5 === $measured['score'], 
 // 5. Admin sanitizers
 assert_true( 100 === SEO_Studio_WP_Admin::sanitize_recent_count( 999 ), 'clamps recent count to 100' );
 assert_true(
-    array( 'Organization', 'FAQPage' ) === SEO_Studio_WP_Admin::sanitize_schema_enabled( 'Organization, InvalidType, FAQPage' ),
+    array( 'Organization', 'WebSite', 'FAQPage' ) === SEO_Studio_WP_Admin::sanitize_schema_enabled( 'Organization, WebSite, InvalidType, FAQPage' ),
     'filters allowed schema types'
 );
 assert_true(
