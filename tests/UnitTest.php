@@ -82,6 +82,7 @@ assert_true( 'measured' === $measured['status'] && 88.5 === $measured['score'], 
 
 // 5. Admin sanitizers
 assert_true( 100 === SEO_Studio_WP_Admin::sanitize_recent_count( 999 ), 'clamps recent count to 100' );
+assert_true( 0 === SEO_Studio_WP_Admin::sanitize_recent_count( 0 ), 'keeps recent count 0' );
 assert_true(
     array( 'Organization', 'FAQPage' ) === SEO_Studio_WP_Admin::sanitize_schema_enabled( 'Organization, InvalidType, FAQPage' ),
     'filters allowed schema types'

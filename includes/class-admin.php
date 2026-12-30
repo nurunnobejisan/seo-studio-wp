@@ -186,8 +186,11 @@ class SEO_Studio_WP_Admin {
                 <?php settings_fields( 'seo_studio_wp_group' ); ?>
                 <table class="form-table">
                     <tr>
-                        <th scope="row">Recent posts in llms.txt</th>
-                        <td><input type="number" name="seo_studio_wp_llms_recent_count" value="<?php echo esc_attr( get_option( 'seo_studio_wp_llms_recent_count', 10 ) ); ?>" /></td>
+                        <th scope="row"><label for="seo_studio_wp_llms_recent_count">Recent posts in llms.txt</label></th>
+                        <td>
+                            <input type="number" id="seo_studio_wp_llms_recent_count" name="seo_studio_wp_llms_recent_count" min="0" max="100" step="1" value="<?php echo esc_attr( get_option( 'seo_studio_wp_llms_recent_count', 10 ) ); ?>" />
+                            <p class="description">How many recent posts llms.txt lists (0 to 100). Set 0 to leave the recent posts list out.</p>
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row">Enabled schema types (comma)</th>
