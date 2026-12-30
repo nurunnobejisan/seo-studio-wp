@@ -88,6 +88,13 @@ $text = SEO_Studio_WP_Llms_Txt::build( array() );
 contains( 'llms recent post link', $text, '[Pan Pacific Sonargaon Dhaka](https://example.test/hotel/7)' );
 
 reset_state();
+$GLOBALS['seo_studio_test_query_posts'] = array( (object) array( 'ID' => 7 ) );
+$GLOBALS['seo_studio_test_options']['seo_studio_wp_llms_recent_count'] = 0;
+$text = SEO_Studio_WP_Llms_Txt::build( array() );
+ok( 'llms recent count 0 leaves out recent posts', false === strpos( $text, '## Recent posts' ) );
+ok( 'llms recent count 0 leaves out post links', false === strpos( $text, 'Pan Pacific Sonargaon Dhaka' ) );
+
+reset_state();
 $post = (object) array( 'ID' => 11, 'post_status' => 'publish' );
 SEO_Studio_WP_Llms_Txt::on_publish( 11, $post, false );
 ok( 'on_publish stores llms.txt', isset( $GLOBALS['seo_studio_test_options']['seo_studio_wp_llms_txt'] ) );
